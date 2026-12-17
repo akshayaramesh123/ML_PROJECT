@@ -1,0 +1,129 @@
+# Import Libraries
+import pandas as pd
+import numpy as np
+
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score, confusion_matrix, classification_report
+
+# Load Dataset
+data = pd.read_csv("WA_Fn-UseC_-Telco-Customer-Churn.csv")
+
+print("=" * 60)
+print("TELCO CUSTOMER CHURN DATASET")
+print("=" * 60)
+
+print("\nFirst 5 Rows")
+print(data.head())
+
+print("\nDataset Information")
+print(data.info())
+
+print("\nOriginal Shape :", data.shape)
+
+# Data Cleaning
+
+# Convert TotalCharges into numeric
+data["TotalCharges"] = pd.to_numeric(data["TotalCharges"], errors="coerce")
+
+# Remove duplicate rows
+data = data.drop_duplicates()
+
+# Remove missing values
+data = data.dropna()
+
+print("\nAfter Cleaning :", data.shape)
+
+# Feature Selection
+features = [
+    "tenure",
+    "MonthlyCharges",
+    "TotalCharges",
+    "Contract",
+    "InternetService",
+    "PaymentMethod",
+    "OnlineSecurity",
+    "TechSupport",
+    "PaperlessBilling"
+]
+
+X = data[features]
+
+# Target Variable
+y = data["Churn"].map({
+    "Yes": 1,
+    "No": 0
+})
+
+print("\nFeature Details")
+print("Features Shape :", X.shape)
+print("Target Shape :", y.shape)
+
+print("\nSelected Features")
+print(features)
+
+# Encode Categorical Data
+X = pd.get_dummies(X, drop_first=True)
+
+print("\nEncoded Features Shape :", X.shape)
+
+# Train-Test Split
+X_train, X_test, y_train, y_test = train_test_split(
+    X,
+    y,
+    test_size=0.20,
+    random_state=42,
+    stratify=y
+)
+
+print("\nTraining Data Shape :", X_train.shape)
+print("Testing Data Shape :", X_test.shape)
+
+# Feature Scaling
+scaler = StandardScaler()
+
+numeric_columns = [
+    "tenure",
+    "MonthlyCharges",
+    "TotalCharges"
+]
+
+X_train[numeric_columns] = scaler.fit_transform(X_train[numeric_columns])
+X_test[numeric_columns] = scaler.transform(X_test[numeric_columns])
+
+print("\nFeature Scaling Completed Successfully!")
+
+# Train Logistic Regression Model
+model = LogisticRegression(max_iter=1000, random_state=42)
+
+model.fit(X_train, y_train)
+
+print("\nModel Training Completed Successfully!")
+
+# Prediction
+y_pred = model.predict(X_test)
+
+y_probability = model.predict_proba(X_test)[:, 1]
+
+prediction = pd.DataFrame({
+    "Actual Churn": y_test.values,
+    "Predicted Churn": y_pred,
+    "Probability": np.round(y_probability, 3)
+})
+
+print("\nFirst 10 Predictions")
+print(prediction.head(10))
+
+# Model Evaluation
+accuracy = accuracy_score(y_test, y_pred)
+
+print("\nAccuracy :", round(accuracy * 100, 2), "%")
+
+print("\nConfusion Matrix")
+print(confusion_matrix(y_test, y_pred))
+
+print("\nClassification Report")
+print(classification_report(y_test, y_pred))
+
+print("\nProject Completed Successfully!")
